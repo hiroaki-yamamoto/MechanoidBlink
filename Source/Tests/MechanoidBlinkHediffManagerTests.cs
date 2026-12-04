@@ -79,7 +79,7 @@ public class MechanoidBlinkHediffManagerTests
     [TestMethod]
     public void Test_Instance_NullAssignment_ThrowsArgumentNullException()
     {
-        Assert.ThrowsException<ArgumentNullException>(() =>
+        Assert.ThrowsExactly<ArgumentNullException>(() =>
         {
             MechanoidBlinkHediffManager.Instance = null!;
         });

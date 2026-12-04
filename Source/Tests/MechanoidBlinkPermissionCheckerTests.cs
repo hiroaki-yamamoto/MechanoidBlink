@@ -156,7 +156,7 @@ public class MechanoidBlinkPermissionCheckerTests
     [TestMethod]
     public void Test_Constructor_NullSettings_ThrowsArgumentNullException()
     {
-        Assert.ThrowsException<ArgumentNullException>(() =>
+        Assert.ThrowsExactly<ArgumentNullException>(() =>
         {
             _ = new MechanoidBlinkPermissionChecker(null!);
         });
