@@ -5,6 +5,8 @@
 
 # Mechanoid Blink
 
+[![Test](https://github.com/hiroaki-yamamoto/MechanoidBlink/actions/workflows/test.yml/badge.svg)](https://github.com/hiroaki-yamamoto/MechanoidBlink/actions/workflows/test.yml)
+
 A RimWorld 1.7 mod that integrates [AutoBlink](https://steamcommunity.com/sharedfiles/filedetails/?id=3493889625) into mechanoids, letting them automatically teleport along their walking path. Friendly and hostile mechanoids can be enabled independently, and you can choose exactly which mechanoid types may blink.
 
 ## Features

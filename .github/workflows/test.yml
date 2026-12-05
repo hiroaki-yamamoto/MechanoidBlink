@@ -21,9 +21,11 @@ jobs:
 
       - name: Restore dependencies
         run: dotnet restore
+        working-directory: ./Source
 
       - name: Run unit tests
         run: dotnet test --no-restore -c Debug
+        working-directory: ./Source
 
       - name: Validate Mod XML files
         run: |
