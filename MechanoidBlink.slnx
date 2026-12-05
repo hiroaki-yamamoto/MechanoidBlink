@@ -1,0 +1,8 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+  </Configurations>
+  <Project Path="MechanoidBlink/MechanoidBlink.csproj" />
+  <Project Path="MechanoidBlink.Tests/MechanoidBlink.Tests.csproj" />
+</Solution>
