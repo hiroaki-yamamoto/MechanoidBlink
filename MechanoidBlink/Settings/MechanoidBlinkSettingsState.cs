@@ -5,28 +5,50 @@ using MechanoidBlink.Core;
 namespace MechanoidBlink.Settings;
 
 /// <summary>
-/// Pure C# helper operations for mechanoid blink settings state management.
-/// Decoupled from RimWorld's <c>ModSettings</c> so core settings behavior can be unit-tested
-/// without RimWorld runtime assemblies.
+/// Standalone, RimWorld-independent state container for Mechanoid Blink settings.
+/// Encapsulates all settings invariants and lookup operations so core behavior is directly
+/// unit-testable without RimWorld runtime assemblies.
 /// </summary>
-public static class MechanoidBlinkSettingsLogic
+public sealed class MechanoidBlinkSettingsState : ISettingsProvider
 {
+    private readonly HashSet<string> allowedMechDefs = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets or sets a value indicating whether friendly mechanoids may use AutoBlink.
+    /// Defaults to <see langword="true"/>.
+    /// </summary>
+    public bool EnableFriendly { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether hostile mechanoids may use AutoBlink.
+    /// Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool EnableHostile { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the allowed mechanoid type set has been initialized.
+    /// </summary>
+    public bool Initialized { get; private set; }
+
+    /// <summary>
+    /// Gets a read-only view of the currently allowed mechanoid <c>defName</c>s.
+    /// </summary>
+    public IReadOnlySet<string> AllowedMechDefs => allowedMechDefs;
+
     /// <summary>
     /// Determines whether the specified mechanoid <paramref name="defName"/> is allowed to blink.
     /// Executes in O(1) time and O(1) space.
     /// </summary>
-    /// <param name="initialized">Whether the allowed mechanoid set has been initialized.</param>
-    /// <param name="allowedMechDefs">The set of allowed mechanoid defNames.</param>
-    /// <param name="defName">The mechanoid defName to check.</param>
+    /// <param name="defName">The mechanoid <c>defName</c> to query.</param>
     /// <returns><see langword="true"/> if allowed; otherwise <see langword="false"/>.</returns>
-    public static bool IsMechTypeAllowed(bool initialized, HashSet<string> allowedMechDefs, string? defName)
+    public bool IsMechTypeAllowed(string? defName)
     {
         if (string.IsNullOrEmpty(defName))
         {
             return false;
         }
 
-        if (!initialized)
+        if (!Initialized)
         {
             return true;
         }
@@ -38,18 +60,16 @@ public static class MechanoidBlinkSettingsLogic
     /// Updates whether a specific mechanoid <paramref name="defName"/> is allowed to blink.
     /// Executes in O(1) amortized time and O(1) space.
     /// </summary>
-    /// <param name="initialized">Tracks whether settings have been initialized; set to <see langword="true"/> on valid input.</param>
-    /// <param name="allowedMechDefs">The set of allowed mechanoid defNames.</param>
-    /// <param name="defName">The mechanoid defName to update.</param>
+    /// <param name="defName">The mechanoid <c>defName</c> to update.</param>
     /// <param name="allowed"><see langword="true"/> to allow blinking; <see langword="false"/> to disallow.</param>
-    public static void SetMechTypeAllowed(ref bool initialized, HashSet<string> allowedMechDefs, string? defName, bool allowed)
+    public void SetMechTypeAllowed(string? defName, bool allowed)
     {
         if (string.IsNullOrEmpty(defName))
         {
             return;
         }
 
-        initialized = true;
+        Initialized = true;
         if (allowed)
         {
             allowedMechDefs.Add(defName);
@@ -61,48 +81,24 @@ public static class MechanoidBlinkSettingsLogic
     }
 
     /// <summary>
-    /// Replaces the allowed set with all non-empty defNames from <paramref name="allDefNames"/>.
-    /// Executes in O(N) time and O(N) space where N is the count of defNames.
+    /// Replaces the allowed set with all non-empty <c>defName</c>s from <paramref name="allDefNames"/>
+    /// and marks the settings as initialized.
+    /// Executes in O(N) time and O(N) space where N is the count of <paramref name="allDefNames"/>.
     /// </summary>
-    /// <param name="initialized">Set to <see langword="true"/>.</param>
-    /// <param name="allowedMechDefs">The set to populate.</param>
-    /// <param name="allDefNames">All available mechanoid defNames.</param>
-    public static void SelectAll(ref bool initialized, HashSet<string> allowedMechDefs, IEnumerable<string>? allDefNames)
+    /// <param name="allDefNames">All available mechanoid <c>defName</c>s.</param>
+    public void SelectAll(IEnumerable<string>? allDefNames)
     {
-        initialized = true;
-        allowedMechDefs.Clear();
-        if (allDefNames == null)
-        {
-            return;
-        }
-
-        if (allDefNames is IReadOnlyCollection<string> readOnlyCollection)
-        {
-            allowedMechDefs.EnsureCapacity(readOnlyCollection.Count);
-        }
-        else if (allDefNames is ICollection<string> collection)
-        {
-            allowedMechDefs.EnsureCapacity(collection.Count);
-        }
-
-        foreach (string defName in allDefNames)
-        {
-            if (!string.IsNullOrEmpty(defName))
-            {
-                allowedMechDefs.Add(defName);
-            }
-        }
+        Initialized = true;
+        ReplaceAllowedMechDefs(allDefNames);
     }
 
     /// <summary>
-    /// Clears all allowed mechanoid defNames and marks the settings as initialized.
+    /// Clears all allowed mechanoid <c>defName</c>s and marks the settings as initialized.
     /// Executes in O(N) time and O(1) space.
     /// </summary>
-    /// <param name="initialized">Set to <see langword="true"/>.</param>
-    /// <param name="allowedMechDefs">The set to clear.</param>
-    public static void DeselectAll(ref bool initialized, HashSet<string> allowedMechDefs)
+    public void DeselectAll()
     {
-        initialized = true;
+        Initialized = true;
         allowedMechDefs.Clear();
     }
 
@@ -110,58 +106,67 @@ public static class MechanoidBlinkSettingsLogic
     /// Populates the allowed set with <paramref name="availableDefNames"/> only if not yet initialized.
     /// Executes in O(1) time when already initialized, or O(N) time on first initialization.
     /// </summary>
-    /// <param name="initialized">Initialization state flag.</param>
-    /// <param name="allowedMechDefs">The set of allowed mechanoid defNames.</param>
-    /// <param name="availableDefNames">All available mechanoid defNames.</param>
-    public static void EnsureInitialized(ref bool initialized, HashSet<string> allowedMechDefs, IEnumerable<string>? availableDefNames)
+    /// <param name="availableDefNames">All available mechanoid <c>defName</c>s.</param>
+    public void EnsureInitialized(IEnumerable<string>? availableDefNames)
     {
-        if (!initialized)
+        if (!Initialized)
         {
-            SelectAll(ref initialized, allowedMechDefs, availableDefNames);
+            SelectAll(availableDefNames);
         }
     }
-}
-
-/// <summary>
-/// Standalone, RimWorld-independent representation of Mechanoid Blink settings implementing <see cref="ISettingsProvider"/>.
-/// </summary>
-public sealed class MechanoidBlinkSettingsState : ISettingsProvider
-{
-    public bool enableFriendly = true;
-    public bool enableHostile = false;
-    public HashSet<string> allowedMechDefs = new(StringComparer.OrdinalIgnoreCase);
-    public bool initialized = false;
-
-    bool ISettingsProvider.EnableFriendly => enableFriendly;
-    bool ISettingsProvider.EnableHostile => enableHostile;
 
     /// <summary>
-    /// Checks whether the specified mechanoid defName is allowed to blink.
+    /// Restores persisted values loaded from storage, clearing any stale entries and ignoring
+    /// null or empty <c>defName</c> entries.
     /// </summary>
-    public bool IsMechTypeAllowed(string defName) =>
-        MechanoidBlinkSettingsLogic.IsMechTypeAllowed(initialized, allowedMechDefs, defName);
+    /// <param name="enableFriendly">Persisted friendly mechanoid setting.</param>
+    /// <param name="enableHostile">Persisted hostile mechanoid setting.</param>
+    /// <param name="initialized">Persisted initialization flag.</param>
+    /// <param name="allowedDefs">Persisted allowed mechanoid <c>defName</c>s, if any.</param>
+    public void LoadState(
+        bool enableFriendly,
+        bool enableHostile,
+        bool initialized,
+        IEnumerable<string>? allowedDefs)
+    {
+        EnableFriendly = enableFriendly;
+        EnableHostile = enableHostile;
+        Initialized = initialized;
+        ReplaceAllowedMechDefs(allowedDefs);
+    }
 
     /// <summary>
-    /// Sets whether a specific mechanoid defName is allowed to blink.
+    /// Creates a mutable list copy of the allowed mechanoid <c>defName</c>s for RimWorld Scribe serialization.
     /// </summary>
-    public void SetMechTypeAllowed(string defName, bool allowed) =>
-        MechanoidBlinkSettingsLogic.SetMechTypeAllowed(ref initialized, allowedMechDefs, defName, allowed);
+    /// <returns>A list containing all currently allowed mechanoid <c>defName</c>s.</returns>
+    public List<string> CreateAllowedMechDefsSnapshot()
+    {
+        return new List<string>(allowedMechDefs);
+    }
 
-    /// <summary>
-    /// Selects all available mechanoid defs.
-    /// </summary>
-    public void SelectAll(IEnumerable<string>? allDefNames) =>
-        MechanoidBlinkSettingsLogic.SelectAll(ref initialized, allowedMechDefs, allDefNames);
+    private void ReplaceAllowedMechDefs(IEnumerable<string>? defNames)
+    {
+        allowedMechDefs.Clear();
+        if (defNames == null)
+        {
+            return;
+        }
 
-    /// <summary>
-    /// Deselects all mechanoids.
-    /// </summary>
-    public void DeselectAll() =>
-        MechanoidBlinkSettingsLogic.DeselectAll(ref initialized, allowedMechDefs);
+        if (defNames is IReadOnlyCollection<string> readOnlyCollection)
+        {
+            allowedMechDefs.EnsureCapacity(readOnlyCollection.Count);
+        }
+        else if (defNames is ICollection<string> collection)
+        {
+            allowedMechDefs.EnsureCapacity(collection.Count);
+        }
 
-    /// <summary>
-    /// Ensures that all available mechanoids are selected if the settings were not yet initialized.
-    /// </summary>
-    public void EnsureInitialized(IEnumerable<string>? availableDefNames) =>
-        MechanoidBlinkSettingsLogic.EnsureInitialized(ref initialized, allowedMechDefs, availableDefNames);
+        foreach (string defName in defNames)
+        {
+            if (!string.IsNullOrEmpty(defName))
+            {
+                allowedMechDefs.Add(defName);
+            }
+        }
+    }
 }

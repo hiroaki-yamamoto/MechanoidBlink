@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using MechanoidBlink.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using RimWorld;
 using Verse;
 
 namespace MechanoidBlink.Tests;
@@ -11,9 +10,9 @@ namespace MechanoidBlink.Tests;
 [TestClass]
 public class MechanoidBlinkHediffManagerTests
 {
-    private class MockHediffManager : IMechanoidBlinkHediffManager
+    private sealed class MockHediffManager : IMechanoidBlinkHediffManager
     {
-        public bool HasHediffResult { get; set; } = false;
+        public bool HasHediffResult { get; set; }
         public bool ApplyHediffCalled { get; private set; }
         public bool RemoveHediffCalled { get; private set; }
         public Pawn? LastUpdatedPawn { get; private set; }
@@ -21,7 +20,6 @@ public class MechanoidBlinkHediffManagerTests
 
         public HediffDef? GetHediffDef() => null;
         public void ResetCache() { }
-
         public bool HasHediff(Pawn? pawn) => HasHediffResult;
 
         public bool ApplyHediff(Pawn? pawn)
@@ -47,18 +45,77 @@ public class MechanoidBlinkHediffManagerTests
         }
     }
 
+    private sealed class SpyRimWorldHediffManager : RimWorldMechanoidBlinkHediffManager
+    {
+        public bool ApplyInvoked { get; private set; }
+        public bool RemoveInvoked { get; private set; }
+
+        public SpyRimWorldHediffManager(
+            Func<IMechanoidBlinkPermissionChecker?> permissionCheckerProvider,
+            Func<IMechanoidRegistry> mechanoidRegistryProvider)
+            : base(permissionCheckerProvider, mechanoidRegistryProvider)
+        {
+        }
+
+        public override bool ApplyHediff(Pawn? pawn)
+        {
+            ApplyInvoked = true;
+            return true;
+        }
+
+        public override bool RemoveHediff(Pawn? pawn)
+        {
+            RemoveInvoked = true;
+            return true;
+        }
+    }
+
+    private sealed class StubPermissionChecker : IMechanoidBlinkPermissionChecker
+    {
+        private readonly bool allowed;
+
+        public StubPermissionChecker(bool allowed)
+        {
+            this.allowed = allowed;
+        }
+
+        public bool IsBlinkAllowed(Pawn pawn) => allowed;
+    }
+
+    private sealed class StubRegistry : IMechanoidRegistry
+    {
+        private readonly bool isMech;
+
+        public StubRegistry(bool isMech)
+        {
+            this.isMech = isMech;
+        }
+
+        public IReadOnlyList<ThingDef> AllMechanoids => Array.Empty<ThingDef>();
+        public IReadOnlyList<string> AllMechanoidDefNames => Array.Empty<string>();
+        public bool IsMechanoidDef(ThingDef? def) => isMech;
+        public bool IsMechanoidDefName(string? defName) => isMech;
+        public void ResetCache() { }
+    }
+
+    [TestInitialize]
+    public void Setup()
+    {
+        RimWorldTestHelpers.EnsureFleshTypesInitialized();
+    }
+
     [TestMethod]
     public void Test_StaticFacade_DelegatesToInstance()
     {
-        var original = MechanoidBlinkHediffManager.Instance;
+        IMechanoidBlinkHediffManager original = MechanoidBlinkHediffManager.Instance;
         try
         {
-            var mock = new MockHediffManager();
+            MockHediffManager mock = new();
             MechanoidBlinkHediffManager.Instance = mock;
 
             Assert.AreSame(mock, MechanoidBlinkHediffManager.Instance);
 
-            var pawn = new Pawn();
+            Pawn pawn = new();
             MechanoidBlinkHediffManager.UpdateMechanoid(pawn);
             Assert.AreSame(pawn, mock.LastUpdatedPawn);
 
@@ -89,32 +146,60 @@ public class MechanoidBlinkHediffManagerTests
     [TestMethod]
     public void Test_UpdateMechanoid_HandlesNullPawnSafely()
     {
-        // Should not throw
-        var manager = new RimWorldMechanoidBlinkHediffManager();
+        RimWorldMechanoidBlinkHediffManager manager = new();
         manager.UpdateMechanoid(null);
     }
 
     [TestMethod]
     public void Test_UpdateMechanoid_HandlesNullPawnDefSafely()
     {
-        var manager = new RimWorldMechanoidBlinkHediffManager();
-        var pawn = new Pawn { def = null };
+        RimWorldMechanoidBlinkHediffManager manager = new();
+        Pawn pawn = new() { def = null };
         manager.UpdateMechanoid(pawn);
     }
 
     [TestMethod]
     public void Test_UpdateMechanoid_HandlesNullPawnHealthSafely()
     {
-        var manager = new RimWorldMechanoidBlinkHediffManager();
-        var def = new ThingDef
-        {
-            defName = "Mech_Test",
-            category = ThingCategory.Pawn,
-            race = new RaceProperties()
-        };
-        var pawn = new Pawn { def = def, health = null };
-        // Should not throw NullReferenceException when pawn.health is null (e.g. during Pawn generation / PostMake)
+        RimWorldMechanoidBlinkHediffManager manager = new();
+        Pawn pawn = RimWorldTestHelpers.CreatePawn("Mech_Test", isMechanoid: true);
+        pawn.health = null;
         manager.UpdateMechanoid(pawn);
+    }
+
+    [TestMethod]
+    public void Test_ApplyHediff_HandlesNullHediffSetSafely()
+    {
+        RimWorldMechanoidBlinkHediffManager manager = new();
+        Pawn pawn = RimWorldTestHelpers.CreatePawn("Mech_Test", isMechanoid: true);
+        pawn.health = RimWorldTestHelpers.CreateAliveHealthTrackerWithoutHediffSet();
+
+        Assert.IsFalse(pawn.Dead, "Precondition: pawn must be alive so hediffSet guard is exercised");
+        Assert.IsFalse(manager.ApplyHediff(pawn), "ApplyHediff should return false safely when hediffSet is null");
+    }
+
+    [TestMethod]
+    public void Test_UpdateMechanoid_UsesInjectedDependencies()
+    {
+        Pawn mech = RimWorldTestHelpers.CreatePawn("Mech_DI_Test", isMechanoid: true);
+        mech.health = RimWorldTestHelpers.CreateAliveHealthTrackerWithoutHediffSet();
+        Assert.IsFalse(mech.Dead, "Precondition: mech must be alive");
+
+        SpyRimWorldHediffManager allowingManager = new(
+            permissionCheckerProvider: () => new StubPermissionChecker(allowed: true),
+            mechanoidRegistryProvider: () => new StubRegistry(isMech: true));
+
+        allowingManager.UpdateMechanoid(mech);
+        Assert.IsTrue(allowingManager.ApplyInvoked);
+        Assert.IsFalse(allowingManager.RemoveInvoked);
+
+        SpyRimWorldHediffManager denyingManager = new(
+            permissionCheckerProvider: () => new StubPermissionChecker(allowed: false),
+            mechanoidRegistryProvider: () => new StubRegistry(isMech: true));
+
+        denyingManager.UpdateMechanoid(mech);
+        Assert.IsFalse(denyingManager.ApplyInvoked);
+        Assert.IsTrue(denyingManager.RemoveInvoked);
     }
 }
 #else
@@ -142,5 +227,11 @@ public class MechanoidBlinkHediffManagerTests
 
     [TestMethod]
     public void Test_UpdateMechanoid_HandlesNullPawnHealthSafely() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_ApplyHediff_HandlesNullHediffSetSafely() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_UpdateMechanoid_UsesInjectedDependencies() => SkipBecauseRimWorldMissing();
 }
 #endif

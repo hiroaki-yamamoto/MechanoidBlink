@@ -1,5 +1,4 @@
 using HarmonyLib;
-using MechanoidBlink.Core;
 using Verse;
 using Verse.AI;
 
@@ -16,14 +15,10 @@ namespace MechanoidBlink.Patches;
 /// revoked in real time according to the active hostile/friendly settings.
 /// </para>
 /// <para>
-/// Executes in O(H) time and O(1) space, where H is the count of hediffs on the pawn.
+/// Executes in O(H) time and O(1) space for mechanoids (O(1) for non-mechanoids),
+/// where H is the count of hediffs on the pawn.
 /// </para>
 /// </remarks>
-/// <example>
-/// <code>
-/// // Applied automatically by Harmony via MechanoidBlinkInitializer.
-/// </code>
-/// </example>
 [HarmonyPatch]
 public static class Patch_MentalState
 {
@@ -36,9 +31,9 @@ public static class Patch_MentalState
     [HarmonyPostfix]
     public static void Postfix_TryStartMentalState(bool __result, Pawn? ___pawn)
     {
-        if (__result && ___pawn?.RaceProps != null && ___pawn.RaceProps.IsMechanoid)
+        if (__result)
         {
-            MechanoidBlinkHediffManager.UpdateMechanoid(___pawn);
+            MechanoidPatchHelper.UpdateIfMechanoid(___pawn);
         }
     }
 
@@ -50,10 +45,7 @@ public static class Patch_MentalState
     [HarmonyPostfix]
     public static void Postfix_ClearMentalStateDirect(Pawn? ___pawn)
     {
-        if (___pawn?.RaceProps != null && ___pawn.RaceProps.IsMechanoid)
-        {
-            MechanoidBlinkHediffManager.UpdateMechanoid(___pawn);
-        }
+        MechanoidPatchHelper.UpdateIfMechanoid(___pawn);
     }
 
     /// <summary>
@@ -64,9 +56,6 @@ public static class Patch_MentalState
     [HarmonyPostfix]
     public static void Postfix_Reset(Pawn? ___pawn)
     {
-        if (___pawn?.RaceProps != null && ___pawn.RaceProps.IsMechanoid)
-        {
-            MechanoidBlinkHediffManager.UpdateMechanoid(___pawn);
-        }
+        MechanoidPatchHelper.UpdateIfMechanoid(___pawn);
     }
 }

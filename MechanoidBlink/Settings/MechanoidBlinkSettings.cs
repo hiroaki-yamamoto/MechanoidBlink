@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using MechanoidBlink.Core;
 using Verse;
@@ -6,70 +5,104 @@ using Verse;
 namespace MechanoidBlink.Settings;
 
 /// <summary>
-/// Mod settings for Mechanoid Blink, persisted via RimWorld's Scribe system.
-/// Implements ISettingsProvider to support unit testing and decoupled permission checks.
+/// RimWorld <see cref="ModSettings"/> persistence adapter over <see cref="MechanoidBlinkSettingsState"/>.
+/// Persists settings via RimWorld's Scribe system using stable XML keys.
 /// </summary>
 public class MechanoidBlinkSettings : ModSettings, ISettingsProvider
 {
-    public bool enableFriendly = true;
-    public bool enableHostile = false;
-    public HashSet<string> allowedMechDefs = new(StringComparer.OrdinalIgnoreCase);
-    public bool initialized = false;
-
-    // ISettingsProvider implementation
-    bool ISettingsProvider.EnableFriendly => enableFriendly;
-    bool ISettingsProvider.EnableHostile => enableHostile;
+    private readonly MechanoidBlinkSettingsState state = new();
 
     /// <summary>
-    /// Checks whether the specified mechanoid defName is allowed to blink.
-    /// If settings have never been initialized, returns true by default.
+    /// Gets or sets a value indicating whether friendly mechanoids may use AutoBlink.
     /// </summary>
-    public bool IsMechTypeAllowed(string defName) =>
-        MechanoidBlinkSettingsLogic.IsMechTypeAllowed(initialized, allowedMechDefs, defName);
+    public bool EnableFriendly
+    {
+        get => state.EnableFriendly;
+        set => state.EnableFriendly = value;
+    }
 
     /// <summary>
-    /// Sets whether a specific mechanoid defName is allowed to blink.
+    /// Gets or sets a value indicating whether hostile mechanoids may use AutoBlink.
     /// </summary>
-    public void SetMechTypeAllowed(string defName, bool allowed) =>
-        MechanoidBlinkSettingsLogic.SetMechTypeAllowed(ref initialized, allowedMechDefs, defName, allowed);
+    public bool EnableHostile
+    {
+        get => state.EnableHostile;
+        set => state.EnableHostile = value;
+    }
 
     /// <summary>
-    /// Selects all available mechanoid defs.
+    /// Gets a value indicating whether the allowed mechanoid type set has been initialized.
     /// </summary>
-    public void SelectAll(IEnumerable<string>? allDefNames) =>
-        MechanoidBlinkSettingsLogic.SelectAll(ref initialized, allowedMechDefs, allDefNames);
+    public bool Initialized => state.Initialized;
+
+    /// <summary>
+    /// Gets a read-only view of the currently allowed mechanoid <c>defName</c>s.
+    /// </summary>
+    public IReadOnlySet<string> AllowedMechDefs => state.AllowedMechDefs;
+
+    /// <summary>
+    /// Checks whether the specified mechanoid <paramref name="defName"/> is allowed to blink.
+    /// If settings have never been initialized, returns <see langword="true"/> by default.
+    /// </summary>
+    public bool IsMechTypeAllowed(string defName)
+    {
+        return state.IsMechTypeAllowed(defName);
+    }
+
+    /// <summary>
+    /// Sets whether a specific mechanoid <paramref name="defName"/> is allowed to blink.
+    /// </summary>
+    public void SetMechTypeAllowed(string defName, bool allowed)
+    {
+        state.SetMechTypeAllowed(defName, allowed);
+    }
+
+    /// <summary>
+    /// Selects all available mechanoid definitions.
+    /// </summary>
+    public void SelectAll(IEnumerable<string>? allDefNames)
+    {
+        state.SelectAll(allDefNames);
+    }
 
     /// <summary>
     /// Deselects all mechanoids.
     /// </summary>
-    public void DeselectAll() =>
-        MechanoidBlinkSettingsLogic.DeselectAll(ref initialized, allowedMechDefs);
+    public void DeselectAll()
+    {
+        state.DeselectAll();
+    }
 
     /// <summary>
     /// Ensures that all available mechanoids are selected if the settings were not yet initialized.
     /// </summary>
-    public void EnsureInitialized(IEnumerable<string> availableDefNames) =>
-        MechanoidBlinkSettingsLogic.EnsureInitialized(ref initialized, allowedMechDefs, availableDefNames);
+    public void EnsureInitialized(IEnumerable<string>? availableDefNames)
+    {
+        state.EnsureInitialized(availableDefNames);
+    }
 
+    /// <inheritdoc />
     public override void ExposeData()
     {
         base.ExposeData();
+
+        bool enableFriendly = state.EnableFriendly;
+        bool enableHostile = state.EnableHostile;
+        bool initialized = state.Initialized;
+
         Scribe_Values.Look(ref enableFriendly, "enableFriendly", true);
         Scribe_Values.Look(ref enableHostile, "enableHostile", false);
         Scribe_Values.Look(ref initialized, "initialized", false);
 
-        List<string>? list = null;
-        if (Scribe.mode == LoadSaveMode.Saving)
-        {
-            list = new List<string>(allowedMechDefs);
-        }
+        List<string>? allowedList = Scribe.mode == LoadSaveMode.Saving
+            ? state.CreateAllowedMechDefsSnapshot()
+            : null;
 
-        Scribe_Collections.Look(ref list, "allowedMechDefs", LookMode.Value);
+        Scribe_Collections.Look(ref allowedList, "allowedMechDefs", LookMode.Value);
 
-        if (Scribe.mode == LoadSaveMode.LoadingVars && list != null)
+        if (Scribe.mode == LoadSaveMode.LoadingVars)
         {
-            allowedMechDefs = new HashSet<string>(list, StringComparer.OrdinalIgnoreCase);
+            state.LoadState(enableFriendly, enableHostile, initialized, allowedList);
         }
     }
 }
-

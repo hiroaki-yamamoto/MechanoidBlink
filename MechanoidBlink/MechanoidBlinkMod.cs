@@ -11,9 +11,20 @@ namespace MechanoidBlink;
 /// </summary>
 public class MechanoidBlinkMod : Mod
 {
-    public static MechanoidBlinkMod Instance { get; private set; } = null!;
-    public static MechanoidBlinkSettings Settings { get; private set; } = null!;
-    public static IMechanoidBlinkPermissionChecker PermissionChecker { get; set; } = null!;
+    /// <summary>
+    /// Gets the active mod instance once RimWorld initializes mods.
+    /// </summary>
+    public static MechanoidBlinkMod? Instance { get; private set; }
+
+    /// <summary>
+    /// Gets the loaded mod settings instance once initialized.
+    /// </summary>
+    public static MechanoidBlinkSettings? Settings { get; private set; }
+
+    /// <summary>
+    /// Gets or sets the active permission checker used by Hediff synchronization.
+    /// </summary>
+    public static IMechanoidBlinkPermissionChecker? PermissionChecker { get; set; }
 
     public MechanoidBlinkMod(ModContentPack content) : base(content)
     {
@@ -22,15 +33,20 @@ public class MechanoidBlinkMod : Mod
         PermissionChecker = new MechanoidBlinkPermissionChecker(Settings, RimWorldFactionHostilityChecker.Instance);
     }
 
+    /// <inheritdoc />
     public override string SettingsCategory()
     {
         return "MechanoidBlink_ModName".Translate();
     }
 
+    /// <inheritdoc />
     public override void DoSettingsWindowContents(Rect inRect)
     {
         base.DoSettingsWindowContents(inRect);
-        MechanoidBlinkSettingsUi.DoSettingsWindowContents(inRect, Settings);
+        if (Settings != null)
+        {
+            MechanoidBlinkSettingsUi.DoSettingsWindowContents(inRect, Settings);
+        }
     }
 
     /// <summary>

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using MechanoidBlink.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -12,144 +11,115 @@ namespace MechanoidBlink.Tests;
 [TestClass]
 public class MechanoidBlinkPermissionPolicyTests
 {
-    private sealed class FakeSettingsProvider : ISettingsProvider
+    private static MechanoidPermissionContext CreateContext(
+        bool hasDef = true,
+        bool isDestroyedOrDead = false,
+        bool hasRaceProps = true,
+        bool isMechanoid = true,
+        bool isValidMechanoidDef = true,
+        string? defName = "Mech_Centipede")
     {
-        public bool EnableFriendly { get; set; } = true;
-        public bool EnableHostile { get; set; } = false;
-        public HashSet<string> AllowedDefs { get; } = new(StringComparer.OrdinalIgnoreCase);
-
-        public bool IsMechTypeAllowed(string defName) => AllowedDefs.Contains(defName);
+        return new MechanoidPermissionContext(
+            HasDef: hasDef,
+            IsDestroyedOrDead: isDestroyedOrDead,
+            HasRaceProps: hasRaceProps,
+            IsMechanoid: isMechanoid,
+            IsValidMechanoidDef: isValidMechanoidDef,
+            DefName: defName);
     }
 
     [TestMethod]
     public void Test_NullSettings_ThrowsArgumentNullException()
     {
+        MechanoidPermissionContext context = CreateContext();
         Assert.ThrowsExactly<ArgumentNullException>(() =>
-            MechanoidBlinkPermissionPolicy.Evaluate(
-                hasDef: true,
-                isDestroyedOrDead: false,
-                hasRaceProps: true,
-                isMechanoid: true,
-                isValidMechanoidDef: true,
-                defName: "Mech_Centipede",
-                isHostileToPlayer: false,
-                settings: null!));
+            MechanoidBlinkPermissionPolicy.Evaluate(in context, isHostileToPlayer: false, settings: null!));
+    }
+
+    [TestMethod]
+    public void Test_NullHostilityDelegate_ThrowsArgumentNullException()
+    {
+        FakeSettingsProvider settings = new();
+        MechanoidPermissionContext context = CreateContext();
+        Assert.ThrowsExactly<ArgumentNullException>(() =>
+            MechanoidBlinkPermissionPolicy.Evaluate(in context, settings, state: 0, isHostileToPlayer: null!));
     }
 
     [TestMethod]
     public void Test_NullDef_ReturnsFalse()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = true };
-        Assert.IsFalse(MechanoidBlinkPermissionPolicy.Evaluate(
-            hasDef: false,
-            isDestroyedOrDead: false,
-            hasRaceProps: true,
-            isMechanoid: true,
-            isValidMechanoidDef: true,
-            defName: null,
-            isHostileToPlayer: false,
-            settings: settings));
+        FakeSettingsProvider settings = new() { EnableFriendly = true };
+        MechanoidPermissionContext context = CreateContext(hasDef: false, defName: null);
+        Assert.IsFalse(MechanoidBlinkPermissionPolicy.Evaluate(in context, isHostileToPlayer: false, settings: settings));
     }
 
     [TestMethod]
     public void Test_DestroyedOrDead_ReturnsFalse()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = true };
+        FakeSettingsProvider settings = new() { EnableFriendly = true };
         settings.AllowedDefs.Add("Mech_Centipede");
+        MechanoidPermissionContext context = CreateContext(isDestroyedOrDead: true);
 
-        Assert.IsFalse(MechanoidBlinkPermissionPolicy.Evaluate(
-            hasDef: true,
-            isDestroyedOrDead: true,
-            hasRaceProps: true,
-            isMechanoid: true,
-            isValidMechanoidDef: true,
-            defName: "Mech_Centipede",
-            isHostileToPlayer: false,
-            settings: settings));
+        Assert.IsFalse(MechanoidBlinkPermissionPolicy.Evaluate(in context, isHostileToPlayer: false, settings: settings));
     }
 
     [TestMethod]
     public void Test_NonMechanoidOrNullRaceProps_NotRestricted()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = false, EnableHostile = false };
+        FakeSettingsProvider settings = new() { EnableFriendly = false, EnableHostile = false };
 
-        Assert.IsTrue(MechanoidBlinkPermissionPolicy.Evaluate(
-            hasDef: true,
-            isDestroyedOrDead: false,
-            hasRaceProps: true,
+        MechanoidPermissionContext humanContext = CreateContext(
             isMechanoid: false,
             isValidMechanoidDef: false,
-            defName: "Human",
-            isHostileToPlayer: false,
-            settings: settings));
+            defName: "Human");
+        Assert.IsTrue(MechanoidBlinkPermissionPolicy.Evaluate(in humanContext, isHostileToPlayer: false, settings: settings));
 
-        Assert.IsTrue(MechanoidBlinkPermissionPolicy.Evaluate(
-            hasDef: true,
-            isDestroyedOrDead: false,
+        MechanoidPermissionContext unknownContext = CreateContext(
             hasRaceProps: false,
             isMechanoid: false,
             isValidMechanoidDef: false,
-            defName: "UnknownEntity",
-            isHostileToPlayer: false,
-            settings: settings));
+            defName: "UnknownEntity");
+        Assert.IsTrue(MechanoidBlinkPermissionPolicy.Evaluate(in unknownContext, isHostileToPlayer: false, settings: settings));
     }
 
     [TestMethod]
     public void Test_InvalidMechanoidDef_CorpseExcluded()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = true };
+        FakeSettingsProvider settings = new() { EnableFriendly = true };
         settings.AllowedDefs.Add("Corpse_Mech_Centipede");
-
-        Assert.IsFalse(MechanoidBlinkPermissionPolicy.Evaluate(
-            hasDef: true,
-            isDestroyedOrDead: false,
-            hasRaceProps: true,
-            isMechanoid: true,
+        MechanoidPermissionContext context = CreateContext(
             isValidMechanoidDef: false,
-            defName: "Corpse_Mech_Centipede",
-            isHostileToPlayer: false,
-            settings: settings));
+            defName: "Corpse_Mech_Centipede");
+
+        Assert.IsFalse(MechanoidBlinkPermissionPolicy.Evaluate(in context, isHostileToPlayer: false, settings: settings));
     }
 
     [TestMethod]
     public void Test_FriendlyAndHostileSettingsRespected()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = true, EnableHostile = false };
+        FakeSettingsProvider settings = new() { EnableFriendly = true, EnableHostile = false };
         settings.AllowedDefs.Add("Mech_Centipede");
+        MechanoidPermissionContext context = CreateContext();
 
-        Assert.IsTrue(MechanoidBlinkPermissionPolicy.Evaluate(
-            hasDef: true, isDestroyedOrDead: false, hasRaceProps: true, isMechanoid: true,
-            isValidMechanoidDef: true, defName: "Mech_Centipede", isHostileToPlayer: false, settings: settings));
-
-        Assert.IsFalse(MechanoidBlinkPermissionPolicy.Evaluate(
-            hasDef: true, isDestroyedOrDead: false, hasRaceProps: true, isMechanoid: true,
-            isValidMechanoidDef: true, defName: "Mech_Centipede", isHostileToPlayer: true, settings: settings));
+        Assert.IsTrue(MechanoidBlinkPermissionPolicy.Evaluate(in context, isHostileToPlayer: false, settings: settings));
+        Assert.IsFalse(MechanoidBlinkPermissionPolicy.Evaluate(in context, isHostileToPlayer: true, settings: settings));
 
         settings.EnableFriendly = false;
         settings.EnableHostile = true;
 
-        Assert.IsFalse(MechanoidBlinkPermissionPolicy.Evaluate(
-            hasDef: true, isDestroyedOrDead: false, hasRaceProps: true, isMechanoid: true,
-            isValidMechanoidDef: true, defName: "Mech_Centipede", isHostileToPlayer: false, settings: settings));
-
-        Assert.IsTrue(MechanoidBlinkPermissionPolicy.Evaluate(
-            hasDef: true, isDestroyedOrDead: false, hasRaceProps: true, isMechanoid: true,
-            isValidMechanoidDef: true, defName: "Mech_Centipede", isHostileToPlayer: true, settings: settings));
+        Assert.IsFalse(MechanoidBlinkPermissionPolicy.Evaluate(in context, isHostileToPlayer: false, settings: settings));
+        Assert.IsTrue(MechanoidBlinkPermissionPolicy.Evaluate(in context, isHostileToPlayer: true, settings: settings));
     }
 
     [TestMethod]
     public void Test_DisallowedType_ShortCircuitsHostilityCheck()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = true, EnableHostile = true };
+        FakeSettingsProvider settings = new() { EnableFriendly = true, EnableHostile = true };
         bool hostilityEvaluated = false;
+        MechanoidPermissionContext context = CreateContext(defName: "Mech_NotAllowed");
 
         bool result = MechanoidBlinkPermissionPolicy.Evaluate(
-            hasDef: true,
-            isDestroyedOrDead: false,
-            hasRaceProps: true,
-            isMechanoid: true,
-            isValidMechanoidDef: true,
-            defName: "Mech_NotAllowed",
+            in context,
             settings: settings,
             state: 0,
             isHostileToPlayer: _ =>

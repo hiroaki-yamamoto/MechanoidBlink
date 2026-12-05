@@ -432,7 +432,7 @@ public class AutoBlinkIntegrationTests
 
             // Mechanoid is hacked / captured: faction changes to PlayerColony
             AccessTools.Field(typeof(Thing), "factionInt")?.SetValue(mechPawn, playerFaction);
-            Patch_Pawn_SetFaction.Postfix(mechPawn, playerFaction);
+            Patch_Pawn_SetFaction.Postfix(mechPawn);
 
             Assert.IsTrue(MechanoidBlinkHediffManager.HasHediff(mechPawn), "Hacked mechanoid joining player faction must receive Hediff");
         }

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using MechanoidBlink.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using RimWorld;
 using Verse;
 
 namespace MechanoidBlink.Tests;
@@ -12,54 +11,51 @@ namespace MechanoidBlink.Tests;
 [TestClass]
 public class MechanoidBlinkPermissionCheckerTests
 {
-    private class FakeSettingsProvider : ISettingsProvider
+    private sealed class FakeHostilityChecker : IFactionHostilityChecker
     {
-        public bool EnableFriendly { get; set; } = true;
-        public bool EnableHostile { get; set; } = false;
-        public HashSet<string> AllowedDefs { get; } = new(StringComparer.OrdinalIgnoreCase);
-
-        public bool IsMechTypeAllowed(string defName)
-        {
-            return AllowedDefs.Contains(defName);
-        }
+        public bool Hostile { get; set; }
+        public bool IsHostileToPlayer(Pawn pawn) => Hostile;
     }
 
-    private class FakeHostilityChecker : IFactionHostilityChecker
+    private sealed class FixedRegistry : IMechanoidRegistry
     {
-        public bool Hostile { get; set; } = false;
-        public bool IsHostileToPlayer(Pawn pawn) => Hostile;
+        private readonly bool result;
+
+        public FixedRegistry(bool result)
+        {
+            this.result = result;
+        }
+
+        public IReadOnlyList<ThingDef> AllMechanoids => Array.Empty<ThingDef>();
+        public IReadOnlyList<string> AllMechanoidDefNames => Array.Empty<string>();
+        public bool IsMechanoidDef(ThingDef? def) => result;
+        public bool IsMechanoidDefName(string? defName) => result;
+        public void ResetCache() { }
     }
 
     [TestInitialize]
     public void InitDefOfs()
     {
-        if (FleshTypeDefOf.Mechanoid == null)
-        {
-            FleshTypeDefOf.Mechanoid = new FleshTypeDef { defName = "Mechanoid" };
-        }
-        if (FleshTypeDefOf.Normal == null)
-        {
-            FleshTypeDefOf.Normal = new FleshTypeDef { defName = "Normal" };
-        }
+        RimWorldTestHelpers.EnsureFleshTypesInitialized();
     }
 
     [TestMethod]
     public void Test_NullPawn_ReturnsFalse()
     {
-        var settings = new FakeSettingsProvider();
-        var checker = new MechanoidBlinkPermissionChecker(settings);
+        FakeSettingsProvider settings = new();
+        MechanoidBlinkPermissionChecker checker = new(settings);
         Assert.IsFalse(checker.IsBlinkAllowed(null!), "Null pawn should return false");
     }
 
     [TestMethod]
     public void Test_Friendly_Allowed()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = true };
+        FakeSettingsProvider settings = new() { EnableFriendly = true };
         settings.AllowedDefs.Add("Mech_Centipede");
-        var hostility = new FakeHostilityChecker { Hostile = false };
+        FakeHostilityChecker hostility = new() { Hostile = false };
 
-        var checker = new MechanoidBlinkPermissionChecker(settings, hostility);
-        var pawn = CreateMockPawn("Mech_Centipede", isMechanoid: true);
+        MechanoidBlinkPermissionChecker checker = new(settings, hostility);
+        Pawn pawn = RimWorldTestHelpers.CreatePawn("Mech_Centipede", isMechanoid: true);
 
         Assert.IsTrue(checker.IsBlinkAllowed(pawn), "Friendly mech should be allowed when EnableFriendly is true and type is allowed");
     }
@@ -67,12 +63,12 @@ public class MechanoidBlinkPermissionCheckerTests
     [TestMethod]
     public void Test_Friendly_Disallowed_WhenSettingFalse()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = false };
+        FakeSettingsProvider settings = new() { EnableFriendly = false };
         settings.AllowedDefs.Add("Mech_Centipede");
-        var hostility = new FakeHostilityChecker { Hostile = false };
+        FakeHostilityChecker hostility = new() { Hostile = false };
 
-        var checker = new MechanoidBlinkPermissionChecker(settings, hostility);
-        var pawn = CreateMockPawn("Mech_Centipede", isMechanoid: true);
+        MechanoidBlinkPermissionChecker checker = new(settings, hostility);
+        Pawn pawn = RimWorldTestHelpers.CreatePawn("Mech_Centipede", isMechanoid: true);
 
         Assert.IsFalse(checker.IsBlinkAllowed(pawn), "Friendly mech should be disallowed when EnableFriendly is false");
     }
@@ -80,12 +76,12 @@ public class MechanoidBlinkPermissionCheckerTests
     [TestMethod]
     public void Test_Hostile_Allowed_WhenSettingTrue()
     {
-        var settings = new FakeSettingsProvider { EnableHostile = true };
+        FakeSettingsProvider settings = new() { EnableHostile = true };
         settings.AllowedDefs.Add("Mech_Centipede");
-        var hostility = new FakeHostilityChecker { Hostile = true };
+        FakeHostilityChecker hostility = new() { Hostile = true };
 
-        var checker = new MechanoidBlinkPermissionChecker(settings, hostility);
-        var pawn = CreateMockPawn("Mech_Centipede", isMechanoid: true);
+        MechanoidBlinkPermissionChecker checker = new(settings, hostility);
+        Pawn pawn = RimWorldTestHelpers.CreatePawn("Mech_Centipede", isMechanoid: true);
 
         Assert.IsTrue(checker.IsBlinkAllowed(pawn), "Hostile mech should be allowed when EnableHostile is true and type is allowed");
     }
@@ -93,12 +89,12 @@ public class MechanoidBlinkPermissionCheckerTests
     [TestMethod]
     public void Test_Hostile_Disallowed_WhenSettingFalse()
     {
-        var settings = new FakeSettingsProvider { EnableHostile = false };
+        FakeSettingsProvider settings = new() { EnableHostile = false };
         settings.AllowedDefs.Add("Mech_Centipede");
-        var hostility = new FakeHostilityChecker { Hostile = true };
+        FakeHostilityChecker hostility = new() { Hostile = true };
 
-        var checker = new MechanoidBlinkPermissionChecker(settings, hostility);
-        var pawn = CreateMockPawn("Mech_Centipede", isMechanoid: true);
+        MechanoidBlinkPermissionChecker checker = new(settings, hostility);
+        Pawn pawn = RimWorldTestHelpers.CreatePawn("Mech_Centipede", isMechanoid: true);
 
         Assert.IsFalse(checker.IsBlinkAllowed(pawn), "Hostile mech should be disallowed when EnableHostile is false");
     }
@@ -106,22 +102,19 @@ public class MechanoidBlinkPermissionCheckerTests
     [TestMethod]
     public void Test_TypeDisallowed_BlocksFriendlyAndHostile()
     {
-        var settings = new FakeSettingsProvider
+        FakeSettingsProvider settings = new()
         {
             EnableFriendly = true,
             EnableHostile = true
         };
-        // Not adding "Mech_Centipede" to AllowedDefs
-        var hostility = new FakeHostilityChecker();
+        FakeHostilityChecker hostility = new();
 
-        var checker = new MechanoidBlinkPermissionChecker(settings, hostility);
-        var pawn = CreateMockPawn("Mech_Centipede", isMechanoid: true);
+        MechanoidBlinkPermissionChecker checker = new(settings, hostility);
+        Pawn pawn = RimWorldTestHelpers.CreatePawn("Mech_Centipede", isMechanoid: true);
 
-        // Friendly test
         hostility.Hostile = false;
         Assert.IsFalse(checker.IsBlinkAllowed(pawn), "Friendly mech should be blocked if its type is not allowed");
 
-        // Hostile test
         hostility.Hostile = true;
         Assert.IsFalse(checker.IsBlinkAllowed(pawn), "Hostile mech should be blocked if its type is not allowed");
     }
@@ -129,15 +122,15 @@ public class MechanoidBlinkPermissionCheckerTests
     [TestMethod]
     public void Test_NonMechanoid_NotRestricted()
     {
-        var settings = new FakeSettingsProvider
+        FakeSettingsProvider settings = new()
         {
             EnableFriendly = false,
             EnableHostile = false
         };
-        var hostility = new FakeHostilityChecker();
+        FakeHostilityChecker hostility = new();
 
-        var checker = new MechanoidBlinkPermissionChecker(settings, hostility);
-        var humanPawn = CreateMockPawn("Human", isMechanoid: false);
+        MechanoidBlinkPermissionChecker checker = new(settings, hostility);
+        Pawn humanPawn = RimWorldTestHelpers.CreatePawn("Human", isMechanoid: false);
 
         Assert.IsTrue(checker.IsBlinkAllowed(humanPawn), "Non-mechanoid pawn should not be restricted by MechanoidBlink");
     }
@@ -145,11 +138,11 @@ public class MechanoidBlinkPermissionCheckerTests
     [TestMethod]
     public void Test_CorpseDefMechanoid_Disallowed()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = true };
+        FakeSettingsProvider settings = new() { EnableFriendly = true };
         settings.AllowedDefs.Add("Corpse_Mech_Centipede");
 
-        var checker = new MechanoidBlinkPermissionChecker(settings);
-        var pawn = CreateMockPawn("Corpse_Mech_Centipede", isMechanoid: true, isCorpse: true);
+        MechanoidBlinkPermissionChecker checker = new(settings);
+        Pawn pawn = RimWorldTestHelpers.CreatePawn("Corpse_Mech_Centipede", isMechanoid: true, isCorpse: true);
 
         Assert.IsFalse(checker.IsBlinkAllowed(pawn), "Corpse mechanoid should not be allowed to blink");
     }
@@ -166,12 +159,11 @@ public class MechanoidBlinkPermissionCheckerTests
     [TestMethod]
     public void Test_DestroyedPawn_ReturnsFalse()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = true };
+        FakeSettingsProvider settings = new() { EnableFriendly = true };
         settings.AllowedDefs.Add("Mech_Centipede");
-        var checker = new MechanoidBlinkPermissionChecker(settings);
-        var pawn = CreateMockPawn("Mech_Centipede", isMechanoid: true);
+        MechanoidBlinkPermissionChecker checker = new(settings);
+        Pawn pawn = RimWorldTestHelpers.CreatePawn("Mech_Centipede", isMechanoid: true);
 
-        // Mark as destroyed via mapIndexOrState = -2
         typeof(Thing).GetField("mapIndexOrState", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
             ?.SetValue(pawn, (sbyte)-2);
 
@@ -182,9 +174,9 @@ public class MechanoidBlinkPermissionCheckerTests
     [TestMethod]
     public void Test_PawnWithNullDef_ReturnsFalse()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = true };
-        var checker = new MechanoidBlinkPermissionChecker(settings);
-        var pawn = new Pawn { def = null };
+        FakeSettingsProvider settings = new() { EnableFriendly = true };
+        MechanoidBlinkPermissionChecker checker = new(settings);
+        Pawn pawn = new() { def = null };
 
         Assert.IsFalse(checker.IsBlinkAllowed(pawn), "Pawn with null def should return false");
     }
@@ -192,9 +184,9 @@ public class MechanoidBlinkPermissionCheckerTests
     [TestMethod]
     public void Test_PawnWithNullRaceProps_NotRestricted()
     {
-        var settings = new FakeSettingsProvider { EnableFriendly = false };
-        var checker = new MechanoidBlinkPermissionChecker(settings);
-        var pawn = new Pawn
+        FakeSettingsProvider settings = new() { EnableFriendly = false };
+        MechanoidBlinkPermissionChecker checker = new(settings);
+        Pawn pawn = new()
         {
             def = new ThingDef
             {
@@ -207,24 +199,16 @@ public class MechanoidBlinkPermissionCheckerTests
         Assert.IsTrue(checker.IsBlinkAllowed(pawn), "Pawn with null RaceProps should not be restricted");
     }
 
-    private static Pawn CreateMockPawn(string defName, bool isMechanoid, bool isCorpse = false)
+    [TestMethod]
+    public void Test_InjectedRegistry_OverridesStaticRegistry()
     {
-        var raceProps = new RaceProperties();
-        var fleshField = typeof(RaceProperties).GetField("fleshType", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-        fleshField?.SetValue(raceProps, isMechanoid ? FleshTypeDefOf.Mechanoid : FleshTypeDefOf.Normal);
+        FakeSettingsProvider settings = new() { EnableFriendly = true };
+        settings.AllowedDefs.Add("Mech_Centipede");
+        FakeHostilityChecker hostility = new() { Hostile = false };
+        Pawn pawn = RimWorldTestHelpers.CreatePawn("Mech_Centipede", isMechanoid: true);
 
-        var def = new ThingDef
-        {
-            defName = defName,
-            race = raceProps,
-            category = isCorpse ? ThingCategory.Item : ThingCategory.Pawn,
-            thingClass = isCorpse ? typeof(Corpse) : typeof(Pawn)
-        };
-
-        return new Pawn
-        {
-            def = def
-        };
+        MechanoidBlinkPermissionChecker rejectingChecker = new(settings, hostility, new FixedRegistry(result: false));
+        Assert.IsFalse(rejectingChecker.IsBlinkAllowed(pawn), "Injected registry rejecting def should block blinking");
     }
 }
 #else
@@ -273,6 +257,8 @@ public class MechanoidBlinkPermissionCheckerTests
 
     [TestMethod]
     public void Test_PawnWithNullRaceProps_NotRestricted() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_InjectedRegistry_OverridesStaticRegistry() => SkipBecauseRimWorldMissing();
 }
 #endif
-

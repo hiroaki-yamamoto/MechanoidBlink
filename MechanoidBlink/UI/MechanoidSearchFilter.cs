@@ -5,7 +5,7 @@ namespace MechanoidBlink.UI;
 
 /// <summary>
 /// Pure C# search filter for mechanoid lists used by the settings UI.
-/// Decoupled from Unity/RimWorld types so filtering logic can be tested without RimWorld runtime assemblies.
+/// Decoupled from Unity and RimWorld types so filtering logic can be tested without RimWorld runtime assemblies.
 /// </summary>
 public static class MechanoidSearchFilter
 {
@@ -27,15 +27,8 @@ public static class MechanoidSearchFilter
         Func<T, string?> getLabel,
         Func<T, string?> getDefName) where T : class
     {
-        if (getLabel == null)
-        {
-            throw new ArgumentNullException(nameof(getLabel));
-        }
-
-        if (getDefName == null)
-        {
-            throw new ArgumentNullException(nameof(getDefName));
-        }
+        ArgumentNullException.ThrowIfNull(getLabel);
+        ArgumentNullException.ThrowIfNull(getDefName);
 
         if (items == null || items.Count == 0)
         {
@@ -47,7 +40,7 @@ public static class MechanoidSearchFilter
             return items;
         }
 
-        var results = new List<T>();
+        List<T> results = new();
         for (int i = 0; i < items.Count; i++)
         {
             T? item = items[i];
@@ -58,8 +51,8 @@ public static class MechanoidSearchFilter
 
             string? label = getLabel(item);
             string? defName = getDefName(item);
-            if ((label != null && label.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (defName != null && defName.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0))
+            if ((label != null && label.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                || (defName != null && defName.Contains(filter, StringComparison.OrdinalIgnoreCase)))
             {
                 results.Add(item);
             }

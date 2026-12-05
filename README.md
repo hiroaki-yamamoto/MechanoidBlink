@@ -11,10 +11,10 @@ A RimWorld 1.7 mod that integrates [AutoBlink](https://steamcommunity.com/shared
 
 ## Features
 
-- Adds an AutoBlink profile (`MechanoidBlink_Profile`) for mechanoids. It is not limited to the player faction.
+- Adds a whole-body Hediff (`MechanoidBlink_Hediff`) backed by an AutoBlink profile (`MechanoidBlink_Profile`) for mechanoids, not limited to the player faction.
 - Separate toggles for **friendly** and **hostile** mechanoids.
 - Per-mechanoid-type selection, with search, *Select All* and *Deselect All*.
-- Permissions are enforced through an AutoBlink policy that denies blinking for mechanoids that are not allowed.
+- Automatically applies or removes the Hediff upon spawning, waking from dormancy, faction changes, mental state transitions, and mod settings updates.
 - Localization: English and Japanese.
 
 ## Requirements
@@ -43,30 +43,37 @@ Open **Options → Mod Settings → Mechanoid Blink**:
 ## Project layout
 
 ```
-About/            Mod metadata
-Common/Defs/      AutoBlink profile definition
-Common/Languages/ English and Japanese strings
-LoadFolders.xml   Version-specific load folders
-Source/           C# source (.NET)
-  Core/           Registry, permission checker, policy, injector, AutoBlink bridge
-  Patches/        Harmony patches (blink controller, gizmos)
-  Settings/       Mod settings
-  UI/             Settings window
-  Tests/          Unit and integration tests
+About/                     Mod metadata
+Common/Defs/               Hediff and AutoBlink profile definitions
+Common/Languages/          English and Japanese strings
+LoadFolders.xml            Version-specific load folders
+MechanoidBlink/            C# mod source (.NET)
+  Core/                    Registry, classifier, permission checker/policy, Hediff manager
+  Patches/                 Harmony patches (spawn, dormancy wake-up, faction, mental state)
+  Settings/                Settings state and Scribe persistence adapter
+  UI/                      Mod settings window and search filter cache
+MechanoidBlink.Tests/      Pure and RimWorld-runtime unit tests
+MechanoidBlink.AutoBlinkTests/ AutoBlink end-to-end integration tests
 ```
 
 ## Building
 
-The C# solution is in `Source/` (`Source.slnx`):
+The C# solution is `MechanoidBlink.slnx`:
 
 ```
-dotnet build Source/Source.csproj -c Release
+dotnet build MechanoidBlink/MechanoidBlink.csproj -c Release
 ```
 
 Run the tests:
 
 ```
-dotnet run --project Source/Tests/MechanoidBlink.Tests.csproj
+dotnet test MechanoidBlink.Tests/MechanoidBlink.Tests.csproj
+```
+
+Or run the standalone console runner:
+
+```
+dotnet run --project MechanoidBlink.Tests/MechanoidBlink.Tests.csproj
 ```
 
 ## Issue and Pull Request

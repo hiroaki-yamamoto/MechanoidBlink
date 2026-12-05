@@ -13,14 +13,12 @@ namespace MechanoidBlink;
 /// Initialization stages are isolated so a failure in one stage logs an error without blocking
 /// the remaining stages, and repeated calls to <see cref="Initialize"/> are idempotent.
 /// </remarks>
-/// <example>
-/// <code>
-/// MechanoidBlinkInitializer.Initialize();
-/// </code>
-/// </example>
 [StaticConstructorOnStartup]
 public static class MechanoidBlinkInitializer
 {
+    /// <summary>
+    /// Unique Harmony identifier used for all patches registered by Mechanoid Blink.
+    /// </summary>
     public const string HarmonyId = "mechanoidblink.patch";
 
     static MechanoidBlinkInitializer()
@@ -44,7 +42,7 @@ public static class MechanoidBlinkInitializer
     /// </summary>
     public static void ApplyHarmonyPatches()
     {
-        try
+        RunStage("applying Harmony patches", static () =>
         {
             if (Harmony.HasAnyPatches(HarmonyId))
             {
@@ -54,11 +52,7 @@ public static class MechanoidBlinkInitializer
             Harmony harmony = new(HarmonyId);
             harmony.PatchAll(typeof(MechanoidBlinkInitializer).Assembly);
             Log.Message("[MechanoidBlink] Harmony patches applied successfully.");
-        }
-        catch (Exception ex)
-        {
-            Log.Error($"[MechanoidBlink] Exception while applying Harmony patches: {ex}");
-        }
+        });
     }
 
     /// <summary>
@@ -66,17 +60,10 @@ public static class MechanoidBlinkInitializer
     /// </summary>
     public static void InitializeSettings()
     {
-        try
+        RunStage("initializing mechanoid settings", static () =>
         {
-            if (MechanoidBlinkMod.Settings != null)
-            {
-                MechanoidBlinkMod.Settings.EnsureInitialized(MechanoidRegistry.AllMechanoidDefNames);
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Error($"[MechanoidBlink] Exception while initializing mechanoid settings: {ex}");
-        }
+            MechanoidBlinkMod.Settings?.EnsureInitialized(MechanoidRegistry.AllMechanoidDefNames);
+        });
     }
 
     /// <summary>
@@ -84,13 +71,21 @@ public static class MechanoidBlinkInitializer
     /// </summary>
     public static void SyncActiveMechanoids()
     {
-        try
+        RunStage("synchronizing active mechanoids", static () =>
         {
             MechanoidBlinkHediffManager.UpdateAllMechanoids();
+        });
+    }
+
+    private static void RunStage(string stageDescription, Action action)
+    {
+        try
+        {
+            action();
         }
         catch (Exception ex)
         {
-            Log.Error($"[MechanoidBlink] Exception while synchronizing active mechanoids: {ex}");
+            Log.Error($"[MechanoidBlink] Exception while {stageDescription}: {ex}");
         }
     }
 }
