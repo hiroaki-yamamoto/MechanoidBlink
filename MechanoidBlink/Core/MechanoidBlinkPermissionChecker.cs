@@ -25,45 +25,27 @@ public class MechanoidBlinkPermissionChecker : IMechanoidBlinkPermissionChecker
     /// </summary>
     public bool IsBlinkAllowed(Pawn pawn)
     {
-        if (pawn == null || pawn.def == null)
+        if (pawn == null)
         {
             return false;
         }
 
-        // Dead pawns / mechanoid corpses cannot blink
-        if (pawn.Destroyed || (pawn.health != null && pawn.Dead))
-        {
-            return false;
-        }
+        bool hasDef = pawn.def != null;
+        bool isDestroyedOrDead = pawn.Destroyed || (pawn.health != null && pawn.Dead);
+        bool hasRaceProps = hasDef && pawn.RaceProps != null;
+        bool isMechanoid = hasRaceProps && pawn.RaceProps!.IsMechanoid;
+        bool isValidMechanoidDef = hasDef && isMechanoid && MechanoidRegistry.IsMechanoidDef(pawn.def);
 
-        // Only manage mechanoids; if it's not a mechanoid, do not restrict AutoBlink
-        if (pawn.RaceProps == null || !pawn.RaceProps.IsMechanoid)
-        {
-            return true;
-        }
-
-        // If the def itself is a corpse or invalid mechanoid def, deny
-        if (!MechanoidRegistry.IsMechanoidDef(pawn.def))
-        {
-            return false;
-        }
-
-        // Setting 3: Mechanoid type selection check
-        if (!settingsProvider.IsMechTypeAllowed(pawn.def.defName))
-        {
-            return false;
-        }
-
-        // Setting 1 & 2: Friendly / Hostile check
-        bool isHostile = hostilityChecker.IsHostileToPlayer(pawn);
-        if (isHostile)
-        {
-            return settingsProvider.EnableHostile;
-        }
-        else
-        {
-            return settingsProvider.EnableFriendly;
-        }
+        return MechanoidBlinkPermissionPolicy.Evaluate(
+            hasDef: hasDef,
+            isDestroyedOrDead: isDestroyedOrDead,
+            hasRaceProps: hasRaceProps,
+            isMechanoid: isMechanoid,
+            isValidMechanoidDef: isValidMechanoidDef,
+            defName: pawn.def?.defName,
+            settings: settingsProvider,
+            state: (hostilityChecker, pawn),
+            isHostileToPlayer: static s => s.hostilityChecker.IsHostileToPlayer(s.pawn));
     }
 }
 

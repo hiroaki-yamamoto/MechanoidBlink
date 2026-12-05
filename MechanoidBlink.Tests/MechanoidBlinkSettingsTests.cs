@@ -1,3 +1,4 @@
+#if HAS_RIMWORLD_RUNTIME
 using System.Collections.Generic;
 using MechanoidBlink.Settings;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -123,4 +124,46 @@ public class MechanoidBlinkSettingsTests
         Assert.IsTrue(settings.IsMechTypeAllowed("MECH_CENTIPEDE"), "Lookup should be case-insensitive");
     }
 }
+#else
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MechanoidBlink.Tests;
+
+[TestClass]
+public class MechanoidBlinkSettingsTests
+{
+    private static void SkipBecauseRimWorldMissing() =>
+        Assert.Inconclusive(TestSkipReasons.RimWorldRuntimeMissing);
+
+    [TestMethod]
+    public void Test_DefaultValues() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Uninitialized_AllowsAll() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_SelectAll() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_DeselectAll() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_SetMechTypeAllowed() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_EnsureInitialized() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_SelectAll_NullCollection_DoesNotThrow() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_SelectAll_FiltersOutNullOrEmpty() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_SetMechTypeAllowed_NullOrEmpty_Ignored() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_IsMechTypeAllowed_CaseInsensitive() => SkipBecauseRimWorldMissing();
+}
+#endif
 

@@ -95,20 +95,19 @@ public class MechanoidRegistryService : IMechanoidRegistry
     /// </summary>
     public static bool EvaluateIsMechanoidDef(ThingDef? def)
     {
-        if (def == null || def.race == null || !def.race.IsMechanoid)
+        if (def == null)
         {
             return false;
         }
 
-        // Living mechanoids belong to ThingCategory.Pawn; corpses belong to ThingCategory.Item
-        if (def.category != ThingCategory.Pawn ||
-            def.IsCorpse ||
-            (def.thingClass != null && typeof(Corpse).IsAssignableFrom(def.thingClass)))
-        {
-            return false;
-        }
+        bool isCorpse = def.IsCorpse ||
+            (def.thingClass != null && typeof(Corpse).IsAssignableFrom(def.thingClass));
 
-        return true;
+        return MechanoidDefClassifier.IsLivingMechanoidDef(
+            hasRace: def.race != null,
+            isMechanoid: def.race != null && def.race.IsMechanoid,
+            isPawnCategory: def.category == ThingCategory.Pawn,
+            isCorpse: isCorpse);
     }
 
     private void EnsureCacheLoaded()

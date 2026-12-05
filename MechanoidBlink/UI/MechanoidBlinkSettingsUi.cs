@@ -25,33 +25,11 @@ public static class MechanoidBlinkSettingsUi
     /// </summary>
     public static IReadOnlyList<ThingDef> FilterMechanoids(IReadOnlyList<ThingDef> allMechs, string? filter)
     {
-        if (allMechs == null || allMechs.Count == 0)
-        {
-            return Array.Empty<ThingDef>();
-        }
-
-        if (string.IsNullOrWhiteSpace(filter))
-        {
-            return allMechs;
-        }
-
-        var results = new List<ThingDef>();
-        for (int i = 0; i < allMechs.Count; i++)
-        {
-            var def = allMechs[i];
-            if (def == null)
-            {
-                continue;
-            }
-
-            if ((def.label != null && def.label.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                (def.defName != null && def.defName.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0))
-            {
-                results.Add(def);
-            }
-        }
-
-        return results;
+        return MechanoidSearchFilter.Filter(
+            allMechs,
+            filter,
+            static def => def.label,
+            static def => def.defName);
     }
 
     /// <summary>

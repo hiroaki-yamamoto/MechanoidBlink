@@ -5,4 +5,5 @@
   </Configurations>
   <Project Path="MechanoidBlink/MechanoidBlink.csproj" />
   <Project Path="MechanoidBlink.Tests/MechanoidBlink.Tests.csproj" />
+  <Project Path="MechanoidBlink.AutoBlinkTests/MechanoidBlink.AutoBlinkTests.csproj" />
 </Solution>

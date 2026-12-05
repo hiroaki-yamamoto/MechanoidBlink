@@ -1,3 +1,4 @@
+#if HAS_RIMWORLD_RUNTIME
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -226,4 +227,52 @@ public class MechanoidBlinkPermissionCheckerTests
         };
     }
 }
+#else
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MechanoidBlink.Tests;
+
+[TestClass]
+public class MechanoidBlinkPermissionCheckerTests
+{
+    private static void SkipBecauseRimWorldMissing() =>
+        Assert.Inconclusive(TestSkipReasons.RimWorldRuntimeMissing);
+
+    [TestMethod]
+    public void Test_NullPawn_ReturnsFalse() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Friendly_Allowed() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Friendly_Disallowed_WhenSettingFalse() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Hostile_Allowed_WhenSettingTrue() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Hostile_Disallowed_WhenSettingFalse() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_TypeDisallowed_BlocksFriendlyAndHostile() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_NonMechanoid_NotRestricted() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_CorpseDefMechanoid_Disallowed() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Constructor_NullSettings_ThrowsArgumentNullException() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_DestroyedPawn_ReturnsFalse() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_PawnWithNullDef_ReturnsFalse() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_PawnWithNullRaceProps_NotRestricted() => SkipBecauseRimWorldMissing();
+}
+#endif
 

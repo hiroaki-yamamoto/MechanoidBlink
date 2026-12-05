@@ -1,3 +1,4 @@
+#if HAS_RIMWORLD_RUNTIME
 using System;
 using System.Collections.Generic;
 using MechanoidBlink.Core;
@@ -116,3 +117,30 @@ public class MechanoidBlinkHediffManagerTests
         manager.UpdateMechanoid(pawn);
     }
 }
+#else
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MechanoidBlink.Tests;
+
+[TestClass]
+public class MechanoidBlinkHediffManagerTests
+{
+    private static void SkipBecauseRimWorldMissing() =>
+        Assert.Inconclusive(TestSkipReasons.RimWorldRuntimeMissing);
+
+    [TestMethod]
+    public void Test_StaticFacade_DelegatesToInstance() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Instance_NullAssignment_ThrowsArgumentNullException() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_UpdateMechanoid_HandlesNullPawnSafely() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_UpdateMechanoid_HandlesNullPawnDefSafely() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_UpdateMechanoid_HandlesNullPawnHealthSafely() => SkipBecauseRimWorldMissing();
+}
+#endif

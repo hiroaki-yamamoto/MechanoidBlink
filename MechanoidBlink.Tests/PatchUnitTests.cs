@@ -1,3 +1,4 @@
+#if HAS_RIMWORLD_RUNTIME
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -167,3 +168,33 @@ public class PatchUnitTests
         return new Pawn { def = def };
     }
 }
+#else
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MechanoidBlink.Tests;
+
+[TestClass]
+public class PatchUnitTests
+{
+    private static void SkipBecauseRimWorldMissing() =>
+        Assert.Inconclusive(TestSkipReasons.RimWorldRuntimeMissing);
+
+    [TestMethod]
+    public void Test_Patch_Pawn_SpawnSetup_InvokesUpdateForMechanoidsOnly() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Patch_CompCanBeDormant_WakeUp_InvokesUpdateForMechanoidsOnly() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Patch_Pawn_SetFaction_InvokesUpdateForMechanoidsOnly() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Patch_MentalState_TryStartMentalState_RequiresResultTrueAndMechanoid() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Patch_MentalState_ClearMentalStateDirect_UpdatesMechanoid() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_Patch_MentalState_Reset_UpdatesMechanoid() => SkipBecauseRimWorldMissing();
+}
+#endif

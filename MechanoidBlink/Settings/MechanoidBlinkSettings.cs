@@ -24,77 +24,32 @@ public class MechanoidBlinkSettings : ModSettings, ISettingsProvider
     /// Checks whether the specified mechanoid defName is allowed to blink.
     /// If settings have never been initialized, returns true by default.
     /// </summary>
-    public bool IsMechTypeAllowed(string defName)
-    {
-        if (string.IsNullOrEmpty(defName)) return false;
-        if (!initialized) return true;
-        return allowedMechDefs.Contains(defName);
-    }
+    public bool IsMechTypeAllowed(string defName) =>
+        MechanoidBlinkSettingsLogic.IsMechTypeAllowed(initialized, allowedMechDefs, defName);
 
     /// <summary>
     /// Sets whether a specific mechanoid defName is allowed to blink.
     /// </summary>
-    public void SetMechTypeAllowed(string defName, bool allowed)
-    {
-        if (string.IsNullOrEmpty(defName)) return;
-
-        initialized = true;
-        if (allowed)
-        {
-            allowedMechDefs.Add(defName);
-        }
-        else
-        {
-            allowedMechDefs.Remove(defName);
-        }
-    }
+    public void SetMechTypeAllowed(string defName, bool allowed) =>
+        MechanoidBlinkSettingsLogic.SetMechTypeAllowed(ref initialized, allowedMechDefs, defName, allowed);
 
     /// <summary>
     /// Selects all available mechanoid defs.
     /// </summary>
-    public void SelectAll(IEnumerable<string>? allDefNames)
-    {
-        initialized = true;
-        allowedMechDefs.Clear();
-        if (allDefNames == null) return;
-
-        if (allDefNames is IReadOnlyCollection<string> readOnlyCollection)
-        {
-            allowedMechDefs.EnsureCapacity(readOnlyCollection.Count);
-        }
-        else if (allDefNames is ICollection<string> collection)
-        {
-            allowedMechDefs.EnsureCapacity(collection.Count);
-        }
-
-        foreach (var defName in allDefNames)
-        {
-            if (!string.IsNullOrEmpty(defName))
-            {
-                allowedMechDefs.Add(defName);
-            }
-        }
-    }
+    public void SelectAll(IEnumerable<string>? allDefNames) =>
+        MechanoidBlinkSettingsLogic.SelectAll(ref initialized, allowedMechDefs, allDefNames);
 
     /// <summary>
     /// Deselects all mechanoids.
     /// </summary>
-    public void DeselectAll()
-    {
-        initialized = true;
-        allowedMechDefs.Clear();
-    }
+    public void DeselectAll() =>
+        MechanoidBlinkSettingsLogic.DeselectAll(ref initialized, allowedMechDefs);
 
     /// <summary>
     /// Ensures that all available mechanoids are selected if the settings were not yet initialized.
     /// </summary>
-    public void EnsureInitialized(IEnumerable<string> availableDefNames)
-    {
-        if (!initialized)
-        {
-            SelectAll(availableDefNames);
-        }
-    }
+    public void EnsureInitialized(IEnumerable<string> availableDefNames) =>
+        MechanoidBlinkSettingsLogic.EnsureInitialized(ref initialized, allowedMechDefs, availableDefNames);
 
     public override void ExposeData()
     {

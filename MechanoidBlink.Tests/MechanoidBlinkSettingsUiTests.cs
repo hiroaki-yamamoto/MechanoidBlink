@@ -1,3 +1,4 @@
+#if HAS_RIMWORLD_RUNTIME
 using System;
 using System.Collections.Generic;
 using MechanoidBlink.UI;
@@ -90,3 +91,30 @@ public class MechanoidBlinkSettingsUiTests
         Assert.AreEqual(0, results.Count);
     }
 }
+#else
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MechanoidBlink.Tests;
+
+[TestClass]
+public class MechanoidBlinkSettingsUiTests
+{
+    private static void SkipBecauseRimWorldMissing() =>
+        Assert.Inconclusive(TestSkipReasons.RimWorldRuntimeMissing);
+
+    [TestMethod]
+    public void Test_FilterMechanoids_EmptyOrNullFilter_ReturnsOriginalListDirectly() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_FilterMechanoids_NullOrEmptyList_ReturnsEmptyArray() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_FilterMechanoids_MatchesLabel_CaseInsensitive() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_FilterMechanoids_MatchesDefName() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_FilterMechanoids_NoMatch_ReturnsEmptyList() => SkipBecauseRimWorldMissing();
+}
+#endif

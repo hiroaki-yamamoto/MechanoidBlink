@@ -1,0 +1,19 @@
+<Project>
+
+  <Target Name="ReportTestEnvironment" BeforeTargets="CoreCompile">
+    <Message Importance="High" Text="[$(MSBuildProjectName)] RimWorld runtime: $(HasRimWorldRuntime) (Dir='$(RimWorldDir)')" />
+    <Message Importance="High" Text="[$(MSBuildProjectName)] AutoBlink mod: $(HasAutoBlink) (Dll='$(AutoBlinkDllPath)')" Condition="'$(RequiresAutoBlinkIntegration)' == 'true'" />
+    <Message Importance="High" Text="[$(MSBuildProjectName)] RimWorld-dependent tests will be SKIPPED because RimWorld runtime assemblies were not found." Condition="'$(HasRimWorldRuntime)' != 'true'" />
+    <Message Importance="High" Text="[$(MSBuildProjectName)] AutoBlink integration tests will be SKIPPED because both RimWorld runtime and AutoBlink.dll are required." Condition="'$(RequiresAutoBlinkIntegration)' == 'true' and '$(CanRunAutoBlinkIntegrationTests)' != 'true'" />
+  </Target>
+
+  <Target Name="CopyRimWorldRuntimeAssemblies" AfterTargets="Build" Condition="'$(HasRimWorldRuntime)' == 'true'">
+    <ItemGroup>
+      <_RimWorldRefAssemblies Include="@(ReferencePath)" Condition="'%(ReferencePath.NuGetPackageId)' == 'Krafs.Rimworld.Ref'" />
+      <_RimWorldRuntimeAssemblies Include="$(RimWorldDir)%(_RimWorldRefAssemblies.Filename)%(_RimWorldRefAssemblies.Extension)"
+                                  Condition="Exists('$(RimWorldDir)%(_RimWorldRefAssemblies.Filename)%(_RimWorldRefAssemblies.Extension)')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_RimWorldRuntimeAssemblies)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

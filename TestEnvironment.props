@@ -1,0 +1,50 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- Candidate RimWorld directories when RimWorldDir is not explicitly provided -->
+    <_RepoRelativeRimWorldDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)../..'))</_RepoRelativeRimWorldDir>
+    <_WinSteamRimWorldDir>C:/Program Files (x86)/Steam/steamapps/common/RimWorld/</_WinSteamRimWorldDir>
+    <_LinuxSteamRimWorldDir1>$(HOME)/.local/share/Steam/steamapps/common/RimWorld/</_LinuxSteamRimWorldDir1>
+    <_LinuxSteamRimWorldDir2>$(HOME)/.steam/steam/steamapps/common/RimWorld/</_LinuxSteamRimWorldDir2>
+    <_MacSteamRimWorldDir>$(HOME)/Library/Application Support/Steam/steamapps/common/RimWorld/</_MacSteamRimWorldDir>
+
+    <!-- Resolve RimWorldDir: explicit property > RIMWORLD_DIR env var > auto-detected install -->
+    <RimWorldDir Condition="'$(RimWorldDir)' == '' and '$(RIMWORLD_DIR)' != ''">$(RIMWORLD_DIR)</RimWorldDir>
+    <RimWorldDir Condition="'$(RimWorldDir)' == '' and Exists('$(_RepoRelativeRimWorldDir)Assembly-CSharp.dll')">$(_RepoRelativeRimWorldDir)</RimWorldDir>
+    <RimWorldDir Condition="'$(RimWorldDir)' == '' and Exists('$(_WinSteamRimWorldDir)Assembly-CSharp.dll')">$(_WinSteamRimWorldDir)</RimWorldDir>
+    <RimWorldDir Condition="'$(RimWorldDir)' == '' and '$(HOME)' != '' and Exists('$(_LinuxSteamRimWorldDir1)Assembly-CSharp.dll')">$(_LinuxSteamRimWorldDir1)</RimWorldDir>
+    <RimWorldDir Condition="'$(RimWorldDir)' == '' and '$(HOME)' != '' and Exists('$(_LinuxSteamRimWorldDir2)Assembly-CSharp.dll')">$(_LinuxSteamRimWorldDir2)</RimWorldDir>
+    <RimWorldDir Condition="'$(RimWorldDir)' == '' and '$(HOME)' != '' and Exists('$(_MacSteamRimWorldDir)Assembly-CSharp.dll')">$(_MacSteamRimWorldDir)</RimWorldDir>
+    <RimWorldDir Condition="'$(RimWorldDir)' != ''">$([MSBuild]::EnsureTrailingSlash('$(RimWorldDir)'))</RimWorldDir>
+
+    <HasRimWorldRuntime Condition="'$(RimWorldDir)' != '' and Exists('$(RimWorldDir)Assembly-CSharp.dll')">true</HasRimWorldRuntime>
+    <HasRimWorldRuntime Condition="'$(HasRimWorldRuntime)' == ''">false</HasRimWorldRuntime>
+
+    <!-- Resolve AutoBlinkDllPath: explicit property > AUTOBLINK_DLL env var > AutoBlinkDir/AUTOBLINK_DIR > RimWorld local mod / Workshop -->
+    <_AutoBlinkRelSubPath>1.7/Assemblies/AutoBlink.dll</_AutoBlinkRelSubPath>
+    <_AutoBlinkWorkshopRelSubPath>../../workshop/content/294100/3493889625/1.7/Assemblies/AutoBlink.dll</_AutoBlinkWorkshopRelSubPath>
+    <_RepoRelativeAutoBlinkDll>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)../../../../workshop/content/294100/3493889625/1.7/Assemblies/AutoBlink.dll'))</_RepoRelativeAutoBlinkDll>
+
+    <AutoBlinkDir Condition="'$(AutoBlinkDir)' == '' and '$(AUTOBLINK_DIR)' != ''">$(AUTOBLINK_DIR)</AutoBlinkDir>
+    <AutoBlinkDir Condition="'$(AutoBlinkDir)' != ''">$([MSBuild]::EnsureTrailingSlash('$(AutoBlinkDir)'))</AutoBlinkDir>
+
+    <AutoBlinkDllPath Condition="'$(AutoBlinkDllPath)' == '' and '$(AUTOBLINK_DLL)' != ''">$(AUTOBLINK_DLL)</AutoBlinkDllPath>
+    <AutoBlinkDllPath Condition="'$(AutoBlinkDllPath)' == '' and '$(AutoBlinkDir)' != '' and Exists('$(AutoBlinkDir)$(_AutoBlinkRelSubPath)')">$(AutoBlinkDir)$(_AutoBlinkRelSubPath)</AutoBlinkDllPath>
+    <AutoBlinkDllPath Condition="'$(AutoBlinkDllPath)' == '' and '$(HasRimWorldRuntime)' == 'true' and Exists('$(RimWorldDir)Mods/AutoBlink/$(_AutoBlinkRelSubPath)')">$(RimWorldDir)Mods/AutoBlink/$(_AutoBlinkRelSubPath)</AutoBlinkDllPath>
+    <AutoBlinkDllPath Condition="'$(AutoBlinkDllPath)' == '' and '$(HasRimWorldRuntime)' == 'true' and Exists('$(RimWorldDir)$(_AutoBlinkWorkshopRelSubPath)')">$([MSBuild]::NormalizePath('$(RimWorldDir)$(_AutoBlinkWorkshopRelSubPath)'))</AutoBlinkDllPath>
+    <AutoBlinkDllPath Condition="'$(AutoBlinkDllPath)' == '' and Exists('$(_RepoRelativeAutoBlinkDll)')">$(_RepoRelativeAutoBlinkDll)</AutoBlinkDllPath>
+
+    <HasAutoBlink Condition="'$(AutoBlinkDllPath)' != '' and Exists('$(AutoBlinkDllPath)')">true</HasAutoBlink>
+    <HasAutoBlink Condition="'$(HasAutoBlink)' == ''">false</HasAutoBlink>
+
+    <CanRunAutoBlinkIntegrationTests Condition="'$(HasRimWorldRuntime)' == 'true' and '$(HasAutoBlink)' == 'true'">true</CanRunAutoBlinkIntegrationTests>
+    <CanRunAutoBlinkIntegrationTests Condition="'$(CanRunAutoBlinkIntegrationTests)' == ''">false</CanRunAutoBlinkIntegrationTests>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DefineConstants Condition="'$(HasRimWorldRuntime)' == 'true'">$(DefineConstants);HAS_RIMWORLD_RUNTIME</DefineConstants>
+    <DefineConstants Condition="'$(HasAutoBlink)' == 'true'">$(DefineConstants);HAS_AUTOBLINK</DefineConstants>
+    <DefineConstants Condition="'$(CanRunAutoBlinkIntegrationTests)' == 'true'">$(DefineConstants);CAN_RUN_AUTOBLINK_INTEGRATION_TESTS</DefineConstants>
+  </PropertyGroup>
+
+</Project>

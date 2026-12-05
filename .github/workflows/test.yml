@@ -16,23 +16,30 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: latest
-          dotnet-channel: LTS
+          dotnet-version: 10.0.x
 
       - name: Restore dependencies
         run: dotnet restore
-        working-directory: ./Source
 
-      - name: Run unit tests
-        run: dotnet test --no-restore -c Debug
-        working-directory: ./Source
+      - name: Build solution
+        run: dotnet build --no-restore -c Debug
+
+      - name: Run AutoBlink-independent tests
+        run: |
+          dotnet test MechanoidBlink.Tests/MechanoidBlink.Tests.csproj \
+            --no-build -c Debug --logger "console;verbosity=detailed"
+
+      - name: Run AutoBlink integration tests (skipped unless RimWorld and AutoBlink are installed)
+        run: |
+          dotnet test MechanoidBlink.AutoBlinkTests/MechanoidBlink.AutoBlinkTests.csproj \
+            --no-build -c Debug --logger "console;verbosity=detailed"
 
       - name: Validate Mod XML files
         run: |
           python3 -c '
           import pathlib, xml.etree.ElementTree as ET
           files = [pathlib.Path("LoadFolders.xml")]
-          for folder in ("About", "Languages"):
+          for folder in ("About", "Common"):
             root = pathlib.Path(folder)
             if root.exists():
               files.extend(sorted(root.rglob("*.xml")))

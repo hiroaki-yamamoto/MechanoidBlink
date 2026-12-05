@@ -1,3 +1,4 @@
+#if CAN_RUN_AUTOBLINK_INTEGRATION_TESTS
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,7 +16,7 @@ using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace MechanoidBlink.Tests;
+namespace MechanoidBlink.AutoBlinkTests;
 
 /// <summary>
 /// End-to-end integration and regression tests verifying MechanoidBlink's Hediff-based
@@ -760,3 +761,53 @@ public class AutoBlinkIntegrationTests
         return pawn;
     }
 }
+#else
+using MechanoidBlink.Tests;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MechanoidBlink.AutoBlinkTests;
+
+/// <summary>
+/// Placeholder test suite compiled when RimWorld runtime assemblies and/or AutoBlink are not installed.
+/// Explicitly reports every AutoBlink integration test as skipped with the missing prerequisite reason.
+/// </summary>
+[TestClass]
+public class AutoBlinkIntegrationTests
+{
+    private static void SkipBecausePrerequisitesMissing() =>
+        Assert.Inconclusive(TestSkipReasons.AutoBlinkIntegrationMissing);
+
+    [TestMethod]
+    public void Test_HediffDef_ConformsToSpecification() => SkipBecausePrerequisitesMissing();
+
+    [TestMethod]
+    public void Test_HediffWithComps_AppliedToWholeBody_InitializesAutoBlink() => SkipBecausePrerequisitesMissing();
+
+    [TestMethod]
+    public void Test_HediffManager_ApplyAndRemoveHediff() => SkipBecausePrerequisitesMissing();
+
+    [TestMethod]
+    public void Test_HediffManager_UpdateMechanoid_RespectsPermissions() => SkipBecausePrerequisitesMissing();
+
+    [TestMethod]
+    public void Test_Circumstance1_SpawnSetup_GrantsHediff() => SkipBecausePrerequisitesMissing();
+
+    [TestMethod]
+    public void Test_Circumstance1_CompCanBeDormant_WakeUp_UpdatesHediff() => SkipBecausePrerequisitesMissing();
+
+    [TestMethod]
+    public void Test_Circumstance2_ModSettingsChange_BatchUpdatesAllMechanoids() => SkipBecausePrerequisitesMissing();
+
+    [TestMethod]
+    public void Test_Circumstance3_FactionChange_UpdatesHediff() => SkipBecausePrerequisitesMissing();
+
+    [TestMethod]
+    public void Test_Circumstance3_MentalStateChange_UpdatesHediff() => SkipBecausePrerequisitesMissing();
+
+    [TestMethod]
+    public void Test_CorpseAndNonMechanoid_StrictlyExcluded() => SkipBecausePrerequisitesMissing();
+
+    [TestMethod]
+    public void Test_Initialize_CalledMultipleTimes_DoesNotDoublePatch() => SkipBecausePrerequisitesMissing();
+}
+#endif

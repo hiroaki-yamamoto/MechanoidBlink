@@ -1,3 +1,4 @@
+#if HAS_RIMWORLD_RUNTIME
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -179,3 +180,42 @@ public class MechanoidRegistryTests
         };
     }
 }
+#else
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace MechanoidBlink.Tests;
+
+[TestClass]
+public class MechanoidRegistryTests
+{
+    private static void SkipBecauseRimWorldMissing() =>
+        Assert.Inconclusive(TestSkipReasons.RimWorldRuntimeMissing);
+
+    [TestMethod]
+    public void Test_IsMechanoidDef_Null_ReturnsFalse() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_IsMechanoidDef_ValidMechanoidPawn_ReturnsTrue() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_IsMechanoidDef_Corpse_ReturnsFalse() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_IsMechanoidDef_NonMechanoidPawn_ReturnsFalse() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_IsMechanoidDef_BuildingOrItem_ReturnsFalse() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_IsMechanoidDef_NullRaceProps_ReturnsFalse() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_AllMechanoidDefNames_ReturnsCachedListWithoutAllocations() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_IsMechanoidDefName_CaseInsensitiveLookup() => SkipBecauseRimWorldMissing();
+
+    [TestMethod]
+    public void Test_CustomRegistryInstance_CanBeInjected() => SkipBecauseRimWorldMissing();
+}
+#endif
